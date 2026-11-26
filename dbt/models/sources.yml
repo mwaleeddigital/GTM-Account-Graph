@@ -1,0 +1,21 @@
+version: 2
+sources:
+  - name: resolution
+    description: Tables written by the Python steps (entity resolution, hierarchy, AI attributes).
+    schema: intermediate
+    tables:
+      - name: entity_map
+        description: One row per source record with the company it was matched to and why.
+        columns:
+          - name: record_id
+            tests: [unique, not_null]
+          - name: company_key
+            tests: [not_null]
+      - name: company_hierarchy
+        columns:
+          - name: company_key
+            tests: [unique, not_null]
+      - name: ai_attributes
+        columns:
+          - name: company_key
+            tests: [unique, not_null]

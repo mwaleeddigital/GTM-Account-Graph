@@ -1,0 +1,20 @@
+name: account_graph
+version: "1.0.0"
+config-version: 2
+profile: account_graph
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "../data/dbt_target"
+log-path: "../data/dbt_logs"
+vars:
+  raw_dir: "{{ env_var('AG_RAW_DIR', '../data/raw') }}"
+models:
+  account_graph:
+    staging: { +materialized: view, +schema: staging }
+    intermediate: { +materialized: table, +schema: intermediate }
+    marts: { +materialized: table, +schema: marts }
+seeds:
+  account_graph:
+    +schema: ref

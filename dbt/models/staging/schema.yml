@@ -1,0 +1,26 @@
+version: 2
+models:
+  - name: stg_crm_accounts
+    columns:
+      - name: record_id
+        tests: [unique, not_null]
+      - name: country_iso
+        tests:
+          - accepted_values: { values: ["US", "GB", "DE", "FR", "CA", "IN", "JP", "AU", "SG", "BR"], config: { severity: warn } }
+  - name: stg_product_orgs
+    columns:
+      - name: record_id
+        tests: [unique, not_null]
+  - name: stg_billing_customers
+    columns:
+      - name: record_id
+        tests: [unique, not_null]
+      - name: org_record_id
+        tests:
+          - relationships: { to: ref('stg_product_orgs'), field: record_id }
+  - name: stg_vendor_firmographics
+    columns:
+      - name: record_id
+        tests: [unique, not_null]
+      - name: industry
+        tests: [not_null]

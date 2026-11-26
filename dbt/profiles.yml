@@ -1,0 +1,8 @@
+# Local warehouse. For Snowflake or BigQuery, add a target here; the models use portable SQL except where noted.
+account_graph:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('AG_WAREHOUSE', '../data/warehouse.duckdb') }}"
+      threads: 4

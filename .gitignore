@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.env
+data/warehouse.duckdb*
+data/dbt_target/
+data/dbt_logs/
+data/sync/
+dbt/logs/

@@ -1,0 +1,16 @@
+attribute,source,priority,max_age_days,owner,definition
+legal_name,vendor,1,730,platform,Registered company name
+legal_name,billing,2,3650,platform,Registered company name
+legal_name,crm,3,3650,platform,Registered company name
+domain,vendor,1,365,platform,Primary website domain (registrable domain)
+domain,crm,2,3650,platform,Primary website domain (registrable domain)
+domain,billing,3,3650,platform,Primary website domain (registrable domain)
+domain,product,4,3650,platform,Primary website domain (registrable domain)
+employees,vendor,1,365,platform,Total headcount of this legal entity
+employees,crm,2,365,platform,Total headcount of this legal entity
+industry,vendor,1,730,platform,Canonical industry (8 values)
+industry,crm,2,3650,platform,Canonical industry (8 values)
+hq_country,vendor,1,730,platform,Headquarters country (ISO 3166-1 alpha-2)
+hq_country,billing,2,3650,platform,Headquarters country (ISO 3166-1 alpha-2)
+hq_country,crm,3,3650,platform,Headquarters country (ISO 3166-1 alpha-2)
+annual_revenue_usd,vendor,1,730,platform,Estimated annual revenue in USD

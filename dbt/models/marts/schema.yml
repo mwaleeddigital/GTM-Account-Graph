@@ -1,0 +1,30 @@
+version: 2
+models:
+  - name: dim_company
+    description: One row per real-world company. The canonical record GTM systems read from.
+    columns:
+      - name: company_key
+        tests: [unique, not_null]
+      - name: ultimate_parent_key
+        tests:
+          - not_null
+          - relationships: { to: ref('dim_company'), field: company_key }
+      - name: hq_country
+        tests:
+          - accepted_values: { values: ["US", "GB", "DE", "FR", "CA", "IN", "JP", "AU", "SG", "BR"] }
+      - name: industry
+        tests:
+          - accepted_values: { values: ["Software", "Financial Services", "Healthcare", "Retail and E-commerce", "Manufacturing",
+                                        "Media and Entertainment", "Professional Services", "Education"] }
+  - name: company_attribute_provenance
+    tests:
+      - dbt_utils_unique_combination: { columns: [company_key, attribute] }
+  - name: company_scores
+    columns:
+      - name: company_key
+        tests: [unique, not_null]
+      - name: segment
+        tests:
+          - accepted_values: { values: ["Enterprise", "Mid-market", "SMB", "Unknown"] }
+      - name: icp_score
+        tests: [not_null]

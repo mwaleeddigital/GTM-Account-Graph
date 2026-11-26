@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account Graph</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f1f2ea; --surface: #fbfbf7; --sunk: #e9eadf; --ink: #1b1d16; --ink2: #464a3c; --muted: #73776a; --rule: #dcddd0;
+  --accent: #5f6b1f; --accent-ink: #4c5618; --accent-soft: #e4e8cc; --warn: #94570f; --warn-soft: #f3e6cf; --bad: #a3392b; --bad-soft: #f4dcd7;
+  --s-vendor: #6b7d0c; --s-crm: #2a78d6; --s-billing: #e0602a; --s-product: #8a4fc9;
+  --sans: "Instrument Sans", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(.22,.8,.24,1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg: #12140e; --surface: #1a1d15; --sunk: #22261b; --ink: #e6e8dc; --ink2: #bcbfae; --muted: #8b8f7d; --rule: #2e3226;
+  --accent: #b5c25a; --accent-ink: #c8d470; --accent-soft: #2a3016; --warn: #d79a4a; --warn-soft: #33270f; --bad: #e07a6a; --bad-soft: #3a1d18;
+  --s-vendor: #869826; --s-crm: #3987e5; --s-billing: #d95926; --s-product: #8a72e0;
+}}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12140e; --surface: #1a1d15; --sunk: #22261b; --ink: #e6e8dc; --ink2: #bcbfae; --muted: #8b8f7d; --rule: #2e3226;
+  --accent: #b5c25a; --accent-ink: #c8d470; --accent-soft: #2a3016; --warn: #d79a4a; --warn-soft: #33270f; --bad: #e07a6a; --bad-soft: #3a1d18;
+  --s-vendor: #869826; --s-crm: #3987e5; --s-billing: #d95926; --s-product: #8a72e0;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+.mono { font-family: var(--mono); font-size: .86em; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+.shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100dvh; }
+nav.rail { position: sticky; top: 0; height: 100dvh; padding: 28px 18px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; margin: 0 8px 26px; }
+.brand svg { flex: none; }
+nav.rail a { text-decoration: none; padding: 8px 10px; border-radius: 8px; color: var(--ink2); display: flex; justify-content: space-between; transition: background .25s var(--ease), color .25s var(--ease); }
+nav.rail a:hover { background: var(--sunk); color: var(--ink); }
+nav.rail a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+nav.rail a .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rail-foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 0 10px; line-height: 1.6; }
+.theme-btn { margin-top: 10px; border: 1px solid var(--rule); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
+
+main { padding: 44px 48px 80px; max-width: 1240px; width: 100%; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; margin: 0 0 10px; max-width: 22ch; }
+h2 { font-size: 19px; letter-spacing: -.01em; font-weight: 600; margin: 0 0 4px; }
+h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.lede { color: var(--ink2); max-width: 68ch; margin: 0 0 32px; font-size: 16px; }
+section.block { margin-top: 40px; }
+.block-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.block-head p { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 20px 22px; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* the lineage: four sources collapsing into one record per company */
+.lineage { display: grid; grid-template-columns: 1.1fr 64px 1fr 64px 1fr; align-items: stretch; gap: 0; }
+.lineage .col { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.src-row { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; }
+.big { font-size: 40px; font-weight: 600; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.stage { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.stage.final { background: var(--accent-soft); border-color: transparent; }
+.stage.final .big { color: var(--accent-ink); }
+.flow { width: 100%; height: 100%; }
+
+.stat .v { font-size: 26px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat .l { color: var(--muted); font-size: 13px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.pill.ok { background: var(--accent-soft); color: var(--accent-ink); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.plain { background: var(--sunk); color: var(--ink2); }
+.src { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.src i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 13px; padding: 8px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; }
+tbody tr.click { cursor: pointer; transition: background .2s var(--ease); }
+tbody tr.click:hover { background: var(--sunk); }
+tbody tr.sel { background: var(--accent-soft); }
+.tablewrap { overflow-x: auto; }
+
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+input[type=search], select { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 12px; }
+input[type=search] { min-width: 260px; flex: 1; max-width: 380px; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip { border: 1px solid var(--rule); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; transition: all .2s var(--ease); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.pager button { border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.pager button:disabled { opacity: .4; cursor: default; }
+
+/* company explorer */
+.explorer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
+.detail { position: sticky; top: 20px; max-height: calc(100dvh - 40px); overflow: auto; }
+.detail h2 { font-size: 22px; }
+.attr { display: grid; grid-template-columns: 150px 1fr; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.attr:last-child { border-bottom: 0; }
+.attr .k { color: var(--muted); font-size: 13px; padding-top: 2px; }
+.attr .val { font-weight: 500; }
+.attr .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.alts { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.alts div { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; color: var(--ink2); }
+.alts .lost { color: var(--muted); }
+.recs td { font-size: 13px; }
+.tree { font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.tree a { text-decoration: none; border-bottom: 1px dotted var(--muted); cursor: pointer; }
+.tree .me { font-weight: 600; }
+
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar { display: grid; grid-template-columns: 170px 1fr 70px; gap: 12px; align-items: center; font-size: 13px; }
+.bar .track { height: 10px; background: var(--sunk); border-radius: 4px; overflow: hidden; }
+.bar .fill { height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; transform-origin: left; animation: grow .8s var(--ease) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.bar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+.note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+.callout { border-left: 3px solid var(--warn); background: var(--warn-soft); padding: 14px 16px; border-radius: 0 10px 10px 0; color: var(--ink); }
+.callout.good { border-color: var(--accent); background: var(--accent-soft); }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .15s; z-index: 10; }
+.view { display: none; }
+.view.on { display: block; animation: in .45s var(--ease) both; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+@media (max-width: 980px) {
+  .shell { grid-template-columns: 1fr; }
+  nav.rail { position: static; height: auto; flex-direction: row; overflow-x: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .brand { margin: 0 12px 0 0; } .rail-foot { display: none; }
+  nav.rail a { white-space: nowrap; } nav.rail a .count { display: none; }
+  main { padding: 28px 16px 60px; }
+  .g2, .g3, .g4, .explorer { grid-template-columns: 1fr; }
+  .lineage { grid-template-columns: 1fr; gap: 10px; } .lineage .flowcol { display: none; }
+  .detail { position: static; max-height: none; }
+  .bar { grid-template-columns: 110px 1fr 56px; }
+  .attr { grid-template-columns: 1fr; gap: 4px; }
+  h1 { font-size: 27px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="4" cy="5" r="2.2" fill="var(--s-vendor)"/><circle cx="4" cy="17" r="2.2" fill="var(--s-crm)"/><circle cx="18" cy="5" r="2.2" fill="var(--s-billing)"/><circle cx="18" cy="17" r="2.2" fill="var(--s-product)"/><path d="M4 5 11 11M4 17l7-6m7-6-7 6m7 6-7-6" stroke="var(--muted)" stroke-width="1.2"/><circle cx="11" cy="11" r="3.4" fill="var(--accent)"/></svg>
+      Account Graph
+    </div>
+    <a href="#overview">Overview</a>
+    <a href="#companies">Companies <span class="count" id="n-companies"></span></a>
+    <a href="#quality">Quality</a>
+    <a href="#ai">AI attribute</a>
+    <a href="#sync">Salesforce sync <span class="count" id="n-sync"></span></a>
+    <a href="#access">Access</a>
+    <div class="rail-foot">
+      <div id="run-at"></div>
+      <div>Simulated sources, real pipeline.</div>
+      <button class="theme-btn" id="theme">Switch theme</button>
+    </div>
+  </nav>
+  <main id="main"></main>
+</div>
+<div class="tip" id="tip"></div>
+<script src="snapshot.js"></script>
+<script>
+const S = window.__SNAPSHOT__;
+const R = S.report, ST = R.stats;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => v == null ? "" : String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fmt = (n, d = 0) => n == null ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+const pct = (n, d = 1) => n == null ? "—" : (n * 100).toFixed(d) + "%";
+const SRC = { vendor: "Firmographic vendor", crm: "Salesforce", billing: "Billing", product: "Product sign-ups" };
+const src = s => `<span class="src"><i style="background:var(--s-${s})"></i>${SRC[s] || s}</span>`;
+const byKey = Object.fromEntries(S.companies.map(c => [c.k, c]));
+const ATTR = { legal_name: "Legal name", domain: "Domain", employees: "Employees", industry: "Industry", hq_country: "HQ country", annual_revenue_usd: "Annual revenue (USD)" };
+
+// theme
+(() => {
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("ag-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+  $("#theme").onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("ag-theme", root.dataset.theme); } catch (e) {}
+  };
+})();
+$("#run-at").textContent = "Last run " + R.run_at.replace("T", " ").replace("+00:00", " UTC");
+$("#n-companies").textContent = fmt(S.companies.length);
+$("#n-sync").textContent = fmt(S.sync.rows.length);
+
+const tip = $("#tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.textContent = t.dataset.tip; tip.style.opacity = 1;
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+
+function bars(items, { max, unit = "", color = "var(--accent)", digits = 0 } = {}) {
+  const m = max || Math.max(...items.map(i => i.v), 1);
+  return `<div class="bars">${items.map(i => `<div class="bar" data-tip="${esc(i.l)}: ${fmt(i.v, digits)}${unit}">
+    <span>${esc(i.l)}</span><div class="track"><div class="fill" style="width:${Math.max(.5, i.v / m * 100)}%;background:${i.c || color}"></div></div>
+    <span class="v">${fmt(i.v, digits)}${unit}</span></div>`).join("")}</div>`;
+}
+
+/* ---------------- views ---------------- */
+const views = {};
+
+views.overview = () => {
+  const src0 = ST.sources || {};
+  const counts = { vendor: 0, crm: 0, billing: 0, product: 0 };
+  S.companies.forEach(c => c.recs.forEach(r => counts[r.s]++));
+  const records = Object.values(counts).reduce((a, b) => a + b, 0);
+  const families = new Set(S.companies.filter(c => c.fam > 1).map(c => c.top)).size;
+  const er = ST.resolution_eval, hi = ST.hierarchy_eval, ai = S.ai_eval, sy = ST.sync;
+  const fresh = R.freshness;
+  const late = fresh.filter(f => !f.ok);
+  return `
+  <h1>One trusted record for every company GTM sells to</h1>
+  <p class="lede">Four systems describe the same companies in four different ways. Account Graph resolves them into one record per company,
+  says where every value came from and how old it is, maps who owns whom, and only then hands Salesforce the changes it is allowed to make.</p>
+
+  <div class="lineage" aria-label="From source records to companies">
+    <div class="col">
+      ${["vendor", "crm", "billing", "product"].map(s => `<div class="src-row"><i class="swatch" style="background:var(--s-${s})"></i><span>${SRC[s]}</span><span class="num">${fmt(counts[s])}</span></div>`).join("")}
+    </div>
+    <div class="col flowcol"><svg class="flow" viewBox="0 0 64 200" preserveAspectRatio="none" aria-hidden="true">
+      ${["vendor", "crm", "billing", "product"].map((s, i) => `<path d="M0 ${25 + i * 50} C 36 ${25 + i * 50}, 28 100, 64 100" fill="none" stroke="var(--s-${s})" stroke-width="2" opacity=".75"/>`).join("")}
+    </svg></div>
+    <div class="stage"><div class="muted" style="font-size:13px">Source records</div><div class="big">${fmt(records)}</div>
+      <div class="muted" style="font-size:13px">${fmt(er.precision * 100, 1)}% pair precision, ${fmt(er.recall * 100, 1)}% recall against the simulation's truth</div></div>
+    <div class="col flowcol"><svg class="flow" viewBox="0 0 64 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 H64" stroke="var(--accent)" stroke-width="3"/></svg></div>
+    <div class="stage final"><div style="font-size:13px;color:var(--accent-ink)">Canonical companies</div><div class="big">${fmt(S.companies.length)}</div>
+      <div style="font-size:13px;color:var(--accent-ink)">in ${fmt(families)} corporate families, ${fmt(ST.resolution.needs_review)} held for a person to confirm</div></div>
+  </div>
+
+  <section class="block">
+    <div class="block-head"><h2>This run</h2><p>Everything below is read from the warehouse the pipeline just wrote.</p></div>
+    <div class="grid g4">
+      <div class="card stat"><div class="v">${R.tests.passed}/${R.tests.total}</div><div class="l">dbt tests passed. A failure stops the run before anything reaches Salesforce.</div></div>
+      <div class="card stat"><div class="v">${pct(hi.precision)}</div><div class="l">of parent links found are right; ${pct(hi.recall)} of true links found</div></div>
+      <div class="card stat"><div class="v">${ai.published ? "Published" : "Held back"}</div><div class="l">AI use case, ${ai.method} classifier: ${pct(ai.accuracy_all)} accurate on ${ai.gold_size} labelled companies; the bar is ${pct(ai.precision_target, 0)}</div></div>
+      <div class="card stat"><div class="v">${fmt(sy.accounts_touched)}</div><div class="l">Salesforce accounts with safe updates, ${fmt(sy.by_action.propose || 0)} changes sent to review instead</div></div>
+    </div>
+  </section>
+
+  <section class="block grid g2">
+    <div class="card">
+      <h3>Where the time went</h3>
+      ${bars(R.steps.map(s => ({ l: s.step, v: s.seconds })), { unit: "s", digits: 2 })}
+      <p class="note">${fmt(R.seconds_total, 1)} seconds end to end on a laptop, DuckDB standing in for the cloud warehouse.</p>
+    </div>
+    <div class="card">
+      <h3>Source freshness against SLA</h3>
+      <table><thead><tr><th>Source</th><th>Newest record</th><th class="r">Age</th><th class="r">SLA</th><th></th></tr></thead><tbody>
+      ${fresh.map(f => `<tr><td>${src(f.source)}</td><td class="mono">${f.newest_record}</td><td class="r num">${f.age_days} d</td><td class="r num">${f.sla_days} d</td>
+        <td class="r">${f.ok ? '<span class="pill ok">On time</span>' : '<span class="pill bad">Late</span>'}</td></tr>`).join("")}
+      </tbody></table>
+      <p class="note">${late.length ? late.map(l => SRC[l.source]).join(", ") + " is past its SLA." : "Every source is inside its SLA."} The SLAs live in <span class="mono">observe.py</span>.</p>
+    </div>
+  </section>`;
+};
+
+/* companies */
+let cState = { q: "", seg: "", flag: "", page: 0, sel: null };
+views.companies = () => `
+  <h1>Companies</h1>
+  <p class="lede">The canonical record. Pick a company to see each attribute's source, its age, and the values that lost.</p>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search name, domain or company key" value="${esc(cState.q)}" aria-label="Search companies">
+    <select id="seg" aria-label="Segment"><option value="">All segments</option>${["Enterprise", "Mid-market", "SMB", "Unknown"].map(s => `<option ${cState.seg === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+    ${[["review", "Needs review"], ["conflict", "Sources disagree"], ["no_crm", "Not in Salesforce"], ["fam", "In a family"]].map(([k, l]) =>
+      `<button class="chip" data-flag="${k}" aria-pressed="${cState.flag === k}">${l}</button>`).join("")}
+  </div>
+  <div class="explorer">
+    <div class="card" style="padding:8px 8px 12px"><div class="tablewrap" id="ctable"></div></div>
+    <div class="card detail" id="cdetail"></div>
+  </div>`;
+
+function filtered() {
+  const q = cState.q.trim().toLowerCase();
+  return S.companies.filter(c =>
+    (!q || (c.n || "").toLowerCase().includes(q) || (c.dom || "").includes(q) || c.k.toLowerCase().includes(q)) &&
+    (!cState.seg || c.seg === cState.seg) &&
+    (!cState.flag || (cState.flag === "fam" ? c.fam > 1 : c[cState.flag])));
+}
+function renderTable() {
+  const rows = filtered(), per = 14, pages = Math.max(1, Math.ceil(rows.length / per));
+  cState.page = Math.min(cState.page, pages - 1);
+  const slice = rows.slice(cState.page * per, cState.page * per + per);
+  if (!cState.sel || !rows.find(r => r.k === cState.sel)) cState.sel = slice[0]?.k || null;
+  $("#ctable").innerHTML = rows.length ? `<table><thead><tr><th>Company</th><th>Segment</th><th class="r">ICP</th><th class="r">Sources</th></tr></thead><tbody>
+    ${slice.map(c => `<tr class="click ${c.k === cState.sel ? "sel" : ""}" data-k="${c.k}" tabindex="0">
+      <td><div style="font-weight:500">${esc(c.n)}</div><div class="muted" style="font-size:12px">${esc(c.dom || "no domain")}</div></td>
+      <td>${esc(c.seg)}</td><td class="r num">${fmt(c.icp)}</td>
+      <td class="r">${["vendor", "crm", "billing", "product"].map(s => { const n = c.recs.filter(r => r.s === s).length; return `<i data-tip="${SRC[s]}: ${n}" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-left:3px;background:${n ? `var(--s-${s})` : "var(--sunk)"}"></i>`; }).join("")}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="pager"><span>${fmt(rows.length)} companies</span><button id="prev" ${cState.page ? "" : "disabled"}>Previous</button><span>${cState.page + 1} of ${pages}</span><button id="next" ${cState.page < pages - 1 ? "" : "disabled"}>Next</button></div>`
+    : `<p style="padding:16px">No company matches. Clear the search or pick another filter.</p>`;
+  $("#ctable").querySelectorAll("tr.click").forEach(tr => {
+    const pick = () => { cState.sel = tr.dataset.k; renderTable(); };
+    tr.onclick = pick; tr.onkeydown = e => { if (e.key === "Enter") pick(); };
+  });
+  const p = $("#prev"), n = $("#next");
+  if (p) p.onclick = () => { cState.page--; renderTable(); };
+  if (n) n.onclick = () => { cState.page++; renderTable(); };
+  renderDetail(cState.sel);
+}
+function renderDetail(k) {
+  const c = byKey[k], el = $("#cdetail");
+  if (!c) { el.innerHTML = `<p class="muted">Pick a company.</p>`; return; }
+  const order = ["legal_name", "domain", "employees", "industry", "hq_country", "annual_revenue_usd"];
+  const prov = order.map(a => c.prov.find(p => p.a === a)).filter(Boolean);
+  const parent = c.par && byKey[c.par], top = c.top && c.top !== c.k && byKey[c.top];
+  const kids = S.companies.filter(x => x.par === c.k);
+  const ai = c.ai_raw ? c.ai_raw.split("|") : null;
+  const show = (a, v) => a === "employees" || a === "annual_revenue_usd" ? fmt(v) : esc(v);
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap">
+      <div><h2>${esc(c.n)}</h2><div class="mono muted">${c.k}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${c.review ? '<span class="pill warn">Needs review</span>' : ""}${c.conflict ? '<span class="pill warn">Sources disagree</span>' : ""}${c.stale ? '<span class="pill plain">Stale attribute</span>' : ""}${c.no_crm ? '<span class="pill bad">Not in Salesforce</span>' : ""}</div>
+    </div>
+    <div class="grid g3" style="margin:16px 0 4px">
+      <div><div class="muted" style="font-size:12px">Segment</div><div>${esc(c.seg)}</div></div>
+      <div><div class="muted" style="font-size:12px">Territory</div><div>${esc(c.terr)}</div></div>
+      <div><div class="muted" style="font-size:12px">ICP score</div><div class="num">${fmt(c.icp)} / 100</div></div>
+      <div><div class="muted" style="font-size:12px">30-day spend</div><div class="num">${c.spend ? "$" + fmt(c.spend) : "—"}</div></div>
+      <div><div class="muted" style="font-size:12px">Seats</div><div class="num">${fmt(c.seats)}</div></div>
+      <div><div class="muted" style="font-size:12px">Salesforce accounts</div><div class="mono">${c.crm ? c.crm.join(", ") : "none"}</div></div>
+    </div>
+    <h3 style="margin-top:22px">Golden record</h3>
+    ${prov.map(p => `<div class="attr"><div class="k">${ATTR[p.a]}</div><div>
+      <div class="val">${show(p.a, p.v)}</div>
+      <div class="meta">${src(p.s)}<span>${p.age} days old</span>${p.f ? "" : '<span class="pill plain">Past its max age</span>'}${p.c ? '<span class="pill warn">Disagreement</span>' : ""}</div>
+      ${p.alt.length > 1 ? `<div class="alts">${p.alt.slice(1).map(a => { const [v, s, d, f] = a.split("|"); return `<div class="lost"><span>${show(p.a, v)}</span>${src(s)}<span class="mono">${d}${f === "true" ? "" : " stale"}</span></div>`; }).join("")}</div>` : ""}
+    </div></div>`).join("")}
+    <div class="attr"><div class="k">Primary AI use case</div><div>
+      ${ai ? `<div class="val">${esc(ai[0].replace(/_/g, " "))}</div><div class="meta"><span>confidence ${(+ai[1]).toFixed(2)}</span>${ai[2] === "true" ? '<span class="pill ok">Published</span>' : '<span class="pill warn">Computed, not published</span>'}</div>` : '<span class="muted">No description to read</span>'}
+    </div></div>
+    <h3 style="margin-top:22px">Corporate family</h3>
+    <div class="tree">
+      ${top && top !== parent ? `<div>Ultimate parent <a data-go="${top.k}">${esc(top.n)}</a></div>` : ""}
+      ${parent ? `<div>Parent <a data-go="${parent.k}">${esc(parent.n)}</a></div>` : `<div class="muted">No parent found</div>`}
+      <div class="me">${esc(c.n)}</div>
+      ${kids.map(x => `<div style="padding-left:16px">Subsidiary <a data-go="${x.k}">${esc(x.n)}</a></div>`).join("")}
+    </div>
+    <h3 style="margin-top:22px">Source records (${c.recs.length})</h3>
+    <div class="tablewrap"><table class="recs"><thead><tr><th>Source</th><th>As written there</th><th>Why it matched</th></tr></thead><tbody>
+      ${c.recs.map(r => `<tr><td>${src(r.s)}</td><td>${esc(r.n)}<div class="muted" style="font-size:12px">${esc(r.dom || "no domain")}${r.c ? ", " + r.c : ""}</div></td><td>${esc(r.why)}<div class="muted num" style="font-size:12px">confidence ${(+r.conf).toFixed(2)}</div></td></tr>`).join("")}
+    </tbody></table></div>`;
+  el.querySelectorAll("[data-go]").forEach(a => a.onclick = () => { cState = { ...cState, q: "", seg: "", flag: "", sel: a.dataset.go };
+    const idx = S.companies.findIndex(x => x.k === a.dataset.go); cState.page = Math.floor(idx / 14); $("#q").value = ""; $("#seg").value = "";
+    document.querySelectorAll("[data-flag]").forEach(b => b.setAttribute("aria-pressed", "false")); renderTable(); });
+}
+function wireCompanies() {
+  $("#q").oninput = e => { cState.q = e.target.value; cState.page = 0; renderTable(); };
+  $("#seg").onchange = e => { cState.seg = e.target.value; cState.page = 0; renderTable(); };
+  document.querySelectorAll("[data-flag]").forEach(b => b.onclick = () => {
+    cState.flag = cState.flag === b.dataset.flag ? "" : b.dataset.flag; cState.page = 0;
+    document.querySelectorAll("[data-flag]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.flag === cState.flag)));
+    renderTable();
+  });
+  renderTable();
+}
+
+/* quality */
+views.quality = () => {
+  const er = ST.resolution_eval, res = ST.resolution, hi = ST.hierarchy_eval, h = ST.hierarchy;
+  const reasons = Object.entries(res.reasons).sort((a, b) => b[1] - a[1]);
+  const tests = (R.models || []);
+  const failed = R.tests.failed;
+  return `
+  <h1>Is the record right?</h1>
+  <p class="lede">Matching and hierarchy are scored against the simulator's answer key, so these are measured numbers, not estimates.
+  In production the same checks run against a hand-labelled sample.</p>
+  <div class="grid g4">
+    <div class="card stat"><div class="v">${pct(er.precision)}</div><div class="l">pair precision: records put together that belong together</div></div>
+    <div class="card stat"><div class="v">${pct(er.recall)}</div><div class="l">pair recall: records that belong together and were put together</div></div>
+    <div class="card stat"><div class="v">${fmt(er.split_companies)}</div><div class="l">of ${fmt(er.true_companies)} true companies still split across keys</div></div>
+    <div class="card stat"><div class="v">${fmt(er.overmerged_keys)}</div><div class="l">keys that wrongly hold two companies</div></div>
+  </div>
+  <section class="block grid g2">
+    <div class="card"><h3>Why records were joined</h3>${bars(reasons.map(([l, v]) => ({ l, v })))}
+      <p class="note">${fmt(res.pairs_compared)} name pairs compared after blocking on the first name token. One-word names never match on name alone.</p></div>
+    <div class="card"><h3>Corporate hierarchy</h3>
+      <table><tbody>
+        <tr><td>Companies with a parent</td><td class="r num">${fmt(h.companies_with_parent)}</td></tr>
+        <tr><td>Families with two or more companies</td><td class="r num">${fmt(h.families)}</td></tr>
+        <tr><td>Largest family</td><td class="r num">${fmt(h.largest_family)}</td></tr>
+        <tr><td>Cycles broken at the weakest link</td><td class="r num">${fmt(h.cycles_broken)}</td></tr>
+        <tr><td>True parent links found</td><td class="r num">${fmt(hi.found)} of ${fmt(hi.true_parent_links)}</td></tr>
+        <tr><td>Wrong parent or invented parent</td><td class="r num">${fmt(hi.wrong_parent + hi.invented)}</td></tr>
+      </tbody></table>
+      <p class="note">Missed links are subsidiaries whose only evidence is a vendor record that never named the parent. More evidence closes them; guessing would not.</p></div>
+  </section>
+  <section class="block card">
+    <div class="block-head"><h3 style="margin:0">dbt models and tests</h3><span class="pill ${failed.length ? "bad" : "ok"}">${R.tests.passed} of ${R.tests.total} tests passed</span></div>
+    <div class="grid g2">
+      <div>${bars(tests.filter(t => t.kind === "model").sort((a, b) => b.seconds - a.seconds).map(t => ({ l: t.node, v: t.seconds })), { unit: "s", digits: 2 })}</div>
+      <div class="note" style="margin:0">Tests cover uniqueness of the company key, one canonical row per Salesforce account, accepted values for country, industry and segment,
+      a valid ultimate parent for every company, one provenance row per company and attribute, and that a company's headcount never silently drops below
+      what the newest fresh source says. ${failed.length ? "Failed: " + failed.join(", ") : ""}</div>
+    </div>
+  </section>`;
+};
+
+/* AI attribute */
+views.ai = () => {
+  const a = S.ai_eval;
+  const W = 520, H = 250, P = { l: 44, r: 16, t: 16, b: 44 };
+  const x = v => P.l + v * (W - P.l - P.r), y = v => P.t + (1 - v) * (H - P.t - P.b);
+  const pts = [...a.curve].sort((p, q) => p.coverage - q.coverage);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.coverage)},${y(p.precision)}`).join(" ");
+  const chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Precision against coverage at each confidence threshold">
+    <rect x="${x(a.min_coverage)}" y="${y(1)}" width="${x(1) - x(a.min_coverage)}" height="${y(a.precision_target) - y(1)}" fill="var(--accent-soft)"/>
+    <text x="${x(1) - 6}" y="${y(1) + 16}" text-anchor="end" font-size="11" fill="var(--accent-ink)">publishable</text>
+    ${[0, .25, .5, .75, 1].map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v * 100}%</text>`).join("")}
+    ${[0, .25, .5, .75, 1].map(v => `<text x="${x(v)}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--muted)">${v * 100}%</text>`).join("")}
+    <text x="${(P.l + W - P.r) / 2}" y="${H - 2}" text-anchor="middle" font-size="11" fill="var(--muted)">coverage (share of companies labelled)</text>
+    <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+    ${pts.map(p => `<circle cx="${x(p.coverage)}" cy="${y(p.precision)}" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="2" data-tip="threshold ${p.threshold}: precision ${pct(p.precision)}, coverage ${pct(p.coverage)}"/>`).join("")}
+  </svg>`;
+  const labels = Object.entries(a.per_label);
+  return `
+  <h1>An AI-generated attribute, held to the same bar</h1>
+  <p class="lede">Each company's primary AI use case is read from its description. Before anything is published, the predictions are scored against
+  ${a.gold_size} labelled companies. The attribute ships only if some confidence threshold keeps precision at ${pct(a.precision_target, 0)} while still labelling
+  at least ${pct(a.min_coverage, 0)} of companies. Below that it is computed, stored, and kept out of segments and scores.</p>
+  <div class="callout ${a.published ? "good" : ""}">
+    <strong>${a.published ? "Published." : "Held back."}</strong> ${a.published
+      ? `Only labels at confidence ${a.threshold} or above go out: ${pct(a.precision_at_threshold)} precise, covering ${pct(a.coverage_at_threshold, 0)} of companies. The rest stay blank rather than wrong.`
+      : esc(a.reason.replace(/^held back: /, "").replace(/^./, c => c.toUpperCase())) + "."} Method this run: <strong>${a.method === "claude" ? "Claude" : "keyword rules"}</strong>,
+    ${pct(a.accuracy_all)} accurate overall.
+    ${a.method === "rules" ? " The run had no API key. Set <span class=\"mono\">ANTHROPIC_API_KEY</span> and the same gate scores Claude instead; nothing else changes." : ""}
+  </div>
+  <section class="block grid g2">
+    <div class="card"><h3>Precision and coverage at each threshold</h3>${chart}
+      <p class="note">Each point is one confidence threshold. The shaded corner is where the attribute would be allowed out.</p></div>
+    <div class="card"><h3>By label</h3><table><thead><tr><th>Label</th><th class="r">Precision</th><th class="r">Recall</th><th class="r">Gold</th></tr></thead><tbody>
+      ${labels.map(([l, v]) => `<tr><td>${l.replace(/_/g, " ")}</td><td class="r num">${v.precision == null ? "—" : pct(v.precision, 0)}</td><td class="r num">${v.recall == null ? "—" : pct(v.recall, 0)}</td><td class="r num">${v.support}</td></tr>`).join("")}
+    </tbody></table></div>
+  </section>
+  <section class="block card">
+    <h3>What the classifier got wrong</h3>
+    <p class="note" style="margin-top:0">These are the cases the gate exists for: negation, a main use next to a pilot, and use cases described without the obvious keyword.</p>
+    <table><thead><tr><th>Description</th><th>Labelled</th><th>Predicted</th></tr></thead><tbody>
+      ${a.misses.slice(0, 8).map(m => `<tr><td style="max-width:60ch">${esc(m.description)}</td><td>${m.gold.replace(/_/g, " ")}</td><td>${m.predicted.replace(/_/g, " ")} <span class="muted num">${m.confidence.toFixed(2)}</span></td></tr>`).join("")}
+    </tbody></table>
+  </section>`;
+};
+
+/* sync */
+let sState = { action: "update", page: 0 };
+const OWN = [
+  ["Company key, segment, territory, ICP score, AI use case", "platform", "Always written when they differ. Reps never edit these."],
+  ["Parent account", "platform", "Written from the resolved hierarchy."],
+  ["Website, employees, industry, billing country", "shared", "Filled when blank. When a rep's value disagrees, the change goes to review."],
+  ["Account name, owner", "human", "Never written."],
+];
+views.sync = () => {
+  const sy = ST.sync, ap = ST.sync_apply;
+  const order = ["update", "propose", "merge", "create"];
+  const label = { update: "Safe updates", propose: "Sent to review", merge: "Merge suggestions", create: "Create suggestions" };
+  return `
+  <h1>Delivering to Salesforce without overwriting people</h1>
+  <p class="lede">The plan compares the canonical record with each account and keeps only the writes the platform owns. It is a dry run by default:
+  the Bulk API 2.0 job is written to disk for inspection, and sent only with <span class="mono">--apply</span> and Salesforce credentials.</p>
+  <div class="grid g4">${order.map(k => `<div class="card stat"><div class="v">${fmt(sy.by_action[k] || 0)}</div><div class="l">${label[k]}</div></div>`).join("")}</div>
+  <section class="block grid g2">
+    <div class="card"><h3>Who owns which field</h3><table><tbody>
+      ${OWN.map(([f, o, d]) => `<tr><td style="width:45%">${f}</td><td><span class="pill ${o === "platform" ? "ok" : o === "shared" ? "warn" : "plain"}">${o}</span><div class="note" style="margin-top:4px">${d}</div></td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="card"><h3>Safe updates by field</h3>${bars(Object.entries(sy.by_field).map(([l, v]) => ({ l, v })))}
+      <p class="note">${fmt(sy.held_for_review)} companies whose records span more than one domain get no writes at all until a person confirms the match.
+      This run's job: ${fmt(ap.records)} accounts, ${ap.dry_run ? "dry run" : "sent"}.</p></div>
+  </section>
+  <section class="block card">
+    <div class="controls">${order.map(k => `<button class="chip" data-act="${k}" aria-pressed="${sState.action === k}">${label[k]}</button>`).join("")}</div>
+    <div class="tablewrap" id="stable"></div>
+  </section>`;
+};
+function renderSync() {
+  const cols = S.sync.columns, rows = S.sync.rows.filter(r => r[0] === sState.action), per = 15;
+  const pages = Math.max(1, Math.ceil(rows.length / per)); sState.page = Math.min(sState.page, pages - 1);
+  const slice = rows.slice(sState.page * per, sState.page * per + per);
+  $("#stable").innerHTML = `<table><thead><tr><th>Company</th><th>Salesforce account</th><th>Field</th><th>Now</th><th>Proposed</th><th>Why</th></tr></thead><tbody>
+    ${slice.map(r => `<tr><td>${esc(byKey[r[2]]?.n || r[2])}</td><td class="mono">${esc(r[1] || "new")}</td><td class="mono">${esc(r[3] || "")}</td>
+      <td>${r[4] == null ? '<span class="muted">blank</span>' : esc(r[4])}</td><td>${esc(r[5])}</td><td class="muted">${esc(S.sync.reasons[r[7]])}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="pager"><span>${fmt(rows.length)} rows</span><button id="sprev" ${sState.page ? "" : "disabled"}>Previous</button><span>${sState.page + 1} of ${pages}</span><button id="snext" ${sState.page < pages - 1 ? "" : "disabled"}>Next</button></div>`;
+  $("#sprev").onclick = () => { sState.page--; renderSync(); };
+  $("#snext").onclick = () => { sState.page++; renderSync(); };
+}
+function wireSync() {
+  document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+    sState = { action: b.dataset.act, page: 0 };
+    document.querySelectorAll("[data-act]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.act === sState.action)));
+    renderSync();
+  });
+  renderSync();
+}
+
+/* access */
+views.access = () => {
+  const ac = ST.access;
+  const all = [...new Set(Object.values(ac).flat())];
+  const roles = Object.keys(ac);
+  const cell = (r, c) => ac[r].includes(c) ? '<span class="pill ok">exact</span>' : ac[r].includes(c + "_band") ? '<span class="pill warn">band</span>' : '<span class="pill plain">hidden</span>';
+  const cols = [...new Set(all.map(c => c.replace(/_band$/, "")))];
+  return `
+  <h1>Each consumer reads a view made for it</h1>
+  <p class="lede">Revenue, spend and seat counts are commercially sensitive. Finance sees them exactly, sales sees bands, and the partner export
+  never sees them. The policy is a dictionary in <span class="mono">access.py</span>, so a change to who sees what is a reviewed diff.</p>
+  <div class="card tablewrap"><table><thead><tr><th>Column</th>${roles.map(r => `<th>${r.replace("_", " ")}</th>`).join("")}</tr></thead><tbody>
+    ${cols.map(c => `<tr><td class="mono">${c}</td>${roles.map(r => `<td>${cell(r, c)}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></div>
+  <p class="note">Views: ${roles.map(r => `<span class="mono">access.company_${r}</span>`).join(", ")}. In Snowflake or BigQuery the same policy maps to masking policies and authorized views.</p>
+  <section class="block card"><h3>Run history</h3><table><thead><tr><th>Run</th><th>Healthy</th><th class="r">Seconds</th></tr></thead><tbody>
+    ${S.runs.slice(-8).reverse().map(r => `<tr><td class="mono">${r.run_at}</td><td>${r.healthy ? '<span class="pill ok">Yes</span>' : '<span class="pill bad">No</span>'}</td><td class="r num">${fmt(r.seconds, 2)}</td></tr>`).join("")}
+  </tbody></table></section>`;
+};
+
+function route() {
+  const v = (location.hash || "#overview").slice(1);
+  const name = views[v] ? v : "overview";
+  $("#main").innerHTML = `<div class="view on">${views[name]()}</div>`;
+  document.querySelectorAll("nav.rail a").forEach(a => { if (a.getAttribute("href") === "#" + name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (name === "companies") wireCompanies();
+  if (name === "sync") wireSync();
+  window.scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
